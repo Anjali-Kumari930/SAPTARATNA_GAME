@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Saptaratna — Seven Jewels</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap');
+
+  :root{
+    --bg-deep:#0b0a14;
+    --bg-panel:#161327;
+    --bg-panel-2:#1e1a34;
+    --gold:#d9b25c;
+    --gold-bright:#f2d089;
+    --ink:#efe9f7;
+    --ink-dim:#9c93b5;
+    --p1:#3aa6a0;
+    --p2:#c76b4a;
+    --diamond:#dff3ff;
+    --ruby:#c62b4a;
+    --munga:#e2643a;
+    --garnet:#7a1f36;
+    --aqua:#4fd6c4;
+    --turquoise:#1fb6ad;
+    --peridot:#b7cf3a;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse at 20% 0%, #241f42 0%, transparent 55%),
+      radial-gradient(ellipse at 80% 100%, #2a1830 0%, transparent 55%),
+      var(--bg-deep);
+    color:var(--ink);
+    font-family:'Manrope',sans-serif;
+    min-height:100vh;
+    padding:28px 16px 40px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  @media (prefers-reduced-motion:reduce){ *{ transition:none !important; animation:none !important; } }
+
+  header{ text-align:center; margin-bottom:8px; }
+  h1{
+    font-family:'Cormorant Garamond',serif;
+    font-weight:700;
+    font-size:44px;
+    letter-spacing:0.04em;
+    margin:0;
+    background:linear-gradient(120deg,var(--gold-bright),var(--gold) 45%,#fff6da 70%,var(--gold));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  .subtitle{ color:var(--ink-dim); font-size:13px; letter-spacing:0.18em; text-transform:uppercase; margin-top:2px;}
+
+  .scoreboard{
+    display:flex; gap:28px; align-items:center; margin:18px 0 22px;
+    font-family:'Cormorant Garamond',serif;
+  }
+  .score-card{
+    background:var(--bg-panel); border:1px solid rgba(217,178,92,0.25);
+    border-radius:14px; padding:10px 22px; min-width:150px; text-align:center;
+    box-shadow:0 6px 18px rgba(0,0,0,0.35);
+  }
+  .score-card.active{ border-color:var(--gold); box-shadow:0 0 0 1px var(--gold), 0 8px 22px rgba(217,178,92,0.15);}
+  .score-card .label{ font-family:'Manrope',sans-serif; font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:var(--ink-dim);}
+  .score-card.p1 .label{ color:var(--p1); }
+  .score-card.p2 .label{ color:var(--p2); }
+  .score-card .value{ font-size:34px; font-weight:600; color:var(--ink); }
+
+  .board{
+    position:relative;
+    background:var(--bg-panel);
+    border-radius:22px;
+    padding:26px 22px;
+    box-shadow:0 20px 50px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(217,178,92,0.12);
+  }
+  .row{ display:flex; gap:12px; }
+  .row.p2{ margin-bottom:26px; flex-direction:row-reverse; }
+  .row.p1{ margin-top:26px; }
+
+  .cell{
+    position:relative;
+    width:92px; height:112px;
+    border-radius:16px;
+    background:linear-gradient(160deg,var(--bg-panel-2),#151129);
+    border:1px solid rgba(255,255,255,0.06);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    cursor:default;
+    transition:transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+  }
+  .cell.p1-owned{ border-color:rgba(58,166,160,0.35); }
+  .cell.p2-owned{ border-color:rgba(199,107,74,0.35); }
+  .cell.selectable{ cursor:pointer; box-shadow:0 0 0 2px rgba(217,178,92,0.45); }
+  .cell.selectable:hover{ transform:translateY(-4px); }
+  .cell.selected{ cursor:pointer; box-shadow:0 0 0 3px var(--gold-bright), 0 10px 26px rgba(217,178,92,0.4); transform:translateY(-6px); }
+  .cell.empty{ opacity:0.55; }
+
+  .gem-cluster{
+    display:flex; flex-wrap:wrap; justify-content:center; align-items:center;
+    width:56px; height:56px; gap:1px;
+  }
+  .gem-cluster svg{ width:16px; height:16px; filter:drop-shadow(0 1px 2px rgba(0,0,0,0.5)); }
+  .gem-cluster svg.big{ width:26px; height:26px; }
+
+  .count-badge{
+    position:absolute; top:6px; right:7px;
+    background:rgba(0,0,0,0.55); border:1px solid rgba(217,178,92,0.35);
+    color:var(--gold-bright); font-size:12px; font-weight:700;
+    padding:1px 6px; border-radius:8px; min-width:18px; text-align:center;
+  }
+  .gem-name{ font-size:9px; color:var(--ink-dim); text-transform:uppercase; letter-spacing:0.08em; margin-top:5px;}
+
+  .flying-gem{ position:fixed; width:18px; height:18px; pointer-events:none; z-index:50; filter:drop-shadow(0 2px 6px rgba(0,0,0,0.6)); }
+
+  .sparkle{ position:fixed; pointer-events:none; z-index:51; width:6px; height:6px; border-radius:50%; background:var(--gold-bright); }
+
+  .controls{
+    margin-top:26px; display:flex; gap:40px; flex-wrap:wrap; justify-content:center;
+  }
+  .control-group{
+    background:var(--bg-panel); border-radius:14px; padding:14px 18px;
+    border:1px solid rgba(255,255,255,0.06); text-align:center; min-width:220px;
+    opacity:0.4; transition:opacity .2s ease;
+  }
+  .control-group.active{ opacity:1; }
+  .control-group.p1{ border-color:rgba(58,166,160,0.4); }
+  .control-group.p2{ border-color:rgba(199,107,74,0.4); }
+  .control-group .who{ font-size:11px; letter-spacing:0.14em; text-transform:uppercase; margin-bottom:8px; }
+  .control-group.p1 .who{ color:var(--p1); }
+  .control-group.p2 .who{ color:var(--p2); }
+  .dir-buttons{ display:flex; gap:10px; justify-content:center; }
+  .dir-btn{
+    font-family:'Manrope',sans-serif; font-size:13px; font-weight:600;
+    padding:9px 14px; border-radius:9px; border:1px solid rgba(217,178,92,0.3);
+    background:transparent; color:var(--ink); cursor:pointer; transition:all .15s ease;
+  }
+  .dir-btn:hover:not(:disabled){ background:rgba(217,178,92,0.14); }
+  .dir-btn.chosen{ background:var(--gold); color:#1b1508; border-color:var(--gold); }
+  .dir-btn:disabled{ opacity:0.3; cursor:not-allowed; }
+  .lock-hint{ font-size:10.5px; color:var(--gold-bright); margin-top:7px; }
+
+  .message{
+    margin-top:18px; min-height:22px; text-align:center; font-size:14px; color:var(--ink-dim);
+  }
+  .message strong{ color:var(--gold-bright); }
+
+  .overlay{
+    position:fixed; inset:0; background:rgba(6,5,14,0.82); backdrop-filter:blur(3px);
+    display:flex; align-items:center; justify-content:center; z-index:100;
+  }
+  .overlay-card{
+    background:var(--bg-panel); border:1px solid var(--gold); border-radius:18px;
+    padding:34px 44px; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,0.6);
+  }
+  .overlay-card h2{ font-family:'Cormorant Garamond',serif; font-size:32px; color:var(--gold-bright); margin:0 0 10px;}
+  .overlay-card p{ color:var(--ink-dim); margin:0 0 18px; }
+  .overlay-card button{
+    font-family:'Manrope',sans-serif; font-weight:700; font-size:13px; letter-spacing:0.06em;
+    padding:11px 22px; border-radius:10px; border:none; background:var(--gold); color:#1b1508; cursor:pointer;
+  }
+  .overlay-card.wide, .overlay-card.shop-card{ max-width:560px; }
+
+  .menu-btn{
+    position:fixed; top:18px; left:18px; z-index:40;
+    background:var(--bg-panel); border:1px solid rgba(217,178,92,0.3); color:var(--ink-dim);
+    font-family:'Manrope',sans-serif; font-size:12px; padding:8px 14px; border-radius:9px; cursor:pointer;
+  }
+  .menu-btn:hover{ color:var(--gold-bright); border-color:var(--gold); }
+
+  .mode-buttons{ display:flex; gap:16px; margin-top:8px; flex-wrap:wrap; justify-content:center; }
+  .mode-btn{
+    flex:1; min-width:200px; text-align:left; background:var(--bg-panel-2);
+    border:1px solid rgba(217,178,92,0.25); border-radius:14px; padding:16px 18px;
+    cursor:pointer; color:var(--ink); transition:all .15s ease;
+  }
+  .mode-btn:hover{ border-color:var(--gold); transform:translateY(-3px); }
+  .mode-title{ font-family:'Cormorant Garamond',serif; font-size:22px; font-weight:700; color:var(--gold-bright); margin-bottom:5px;}
+  .mode-desc{ font-size:12.5px; color:var(--ink-dim); line-height:1.5; }
+
+  .shop-scores{ display:flex; gap:26px; justify-content:center; font-size:14px; margin:6px 0 2px; color:var(--ink-dim);}
+  .shop-scores span{ color:var(--gold-bright); font-weight:700; }
+  .shop-turn{ font-size:13px; color:var(--ink); margin-bottom:14px; letter-spacing:0.04em; }
+  .shop-grid{
+    display:grid; grid-template-columns:repeat(7,1fr); gap:8px; max-width:520px; margin:0 auto 18px;
+  }
+  .shop-tile{
+    background:var(--bg-panel-2); border:1px solid rgba(255,255,255,0.08); border-radius:10px;
+    padding:8px 4px; text-align:center; font-size:9.5px; color:var(--ink-dim); cursor:default;
+  }
+  .shop-tile .shop-gem svg{ width:20px; height:20px; }
+  .shop-tile.buyable{ cursor:pointer; border-color:rgba(217,178,92,0.4); }
+  .shop-tile.buyable:hover{ transform:translateY(-2px); border-color:var(--gold); }
+  .shop-tile.bought.owned-p1{ border-color:var(--p1); opacity:0.7; }
+  .shop-tile.bought.owned-p2{ border-color:var(--p2); opacity:0.7; }
+  .shop-label{ margin-top:3px; text-transform:uppercase; letter-spacing:0.05em; }
+  .shop-price{ margin-top:3px; color:var(--gold-bright); font-weight:700; }
+  #shopPassBtn{
+    font-family:'Manrope',sans-serif; font-weight:700; font-size:12px; letter-spacing:0.06em;
+    padding:9px 20px; border-radius:10px; border:1px solid rgba(217,178,92,0.35); background:transparent;
+    color:var(--ink-dim); cursor:pointer;
+  }
+  #shopPassBtn:hover{ color:var(--gold-bright); border-color:var(--gold); }
+
+  .lock-badge{
+    position:absolute; bottom:6px; left:7px; font-size:11px; opacity:0; transition:opacity .15s ease;
+  }
+  .cell.vault-p1 .lock-badge, .cell.vault-p2 .lock-badge{ opacity:1; }
+  .cell.vault-p1{ background:linear-gradient(160deg,rgba(58,166,160,0.18),#151129); }
+  .cell.vault-p2{ background:linear-gradient(160deg,rgba(199,107,74,0.18),#151129); }
+
+  .home-stats{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:12px 0 18px;color:var(--ink-dim);font-size:13px;}
+  .home-stat{background:var(--bg-panel-2);padding:8px 12px;border-radius:10px;border:1px solid rgba(217,178,92,.16);}
+  .home-stat strong{color:var(--gold-bright);}
+  label{display:block;text-align:left;margin:12px 0;color:var(--ink-dim);font-size:13px;}
+  input{width:100%;margin-top:6px;padding:12px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:#100e20;color:var(--ink);font:inherit;outline:none;}
+  input:focus{border-color:var(--gold);}
+  .form-actions{display:flex;gap:10px;justify-content:center;margin-top:18px;}
+  .form-actions button,.overlay-card>button,.top-actions button{border:1px solid rgba(217,178,92,.35);background:var(--bg-panel-2);color:var(--ink);border-radius:10px;padding:10px 16px;cursor:pointer;}
+  .form-actions button:first-child,.top-actions button:first-child{background:rgba(217,178,92,.14);border-color:var(--gold);}
+  .top-actions{display:flex;justify-content:center;gap:10px;margin:8px 0 12px;}
+  .history-table{width:100%;border-collapse:collapse;margin:14px 0 18px;font-size:13px;}
+  .history-table th,.history-table td{padding:9px 8px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left;}
+  .history-table th{color:var(--gold-bright);}
+  .history-player{margin:14px 0;padding:12px;border:1px solid rgba(217,178,92,.18);border-radius:12px;background:rgba(255,255,255,.02);}
+  .instructions{text-align:left;line-height:1.65;color:var(--ink-dim);}
+  .instructions strong{color:var(--gold-bright);}
+  .coin-balance{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:10px 0;}
+  .coin-pill{padding:8px 12px;border-radius:999px;background:var(--bg-panel-2);}
+  .search-label{margin:8px 0 16px;}
+  .coin-shop-grid{display:grid;grid-template-columns:repeat(2,minmax(180px,1fr));gap:14px;margin:18px 0;}
+  .coin-card{padding:18px;border:1px solid rgba(217,178,92,.18);border-radius:14px;background:rgba(255,255,255,.025);text-align:center;}
+  .coin-icon{font-size:42px;margin-bottom:6px;}
+  .coin-card h3{margin:6px 0;color:var(--gold-bright);}
+  .coin-card button{border:1px solid rgba(217,178,92,.35);background:rgba(217,178,92,.12);color:var(--ink);border-radius:10px;padding:10px 16px;cursor:pointer;}
+  .coin-card button:disabled{opacity:.45;cursor:not-allowed;}
+  .coin-note{font-size:12px;color:var(--ink-dim);margin-top:8px;}
+  @media(max-width:600px){.coin-shop-grid{grid-template-columns:1fr;}}
+
+</style>
+</head>
+<body>
+  
+
+<button class="menu-btn" id="menuBtn" style="display:none;">⟵ Menu</button>
+
+<div class="overlay" id="startScreen">
+  <div class="overlay-card wide">
+    <h2> Welcome to Saptaratna 💎</h2>
+    <p>Seven Jewels — a two-player crystal strategy game.</p>
+    <div class="home-stats" id="homeStats"></div>
+    <div class="mode-buttons">
+      <button class="mode-btn" id="playGameBtn"><div class="mode-title">🎮 Play Game</div><div class="mode-desc">Enter both player names and start a new match.</div></button>
+      <button class="mode-btn" id="historyBtn"><div class="mode-title">📜 History</div><div class="mode-desc">View matches, wins, points, and coin records for players.</div></button>
+      <button class="mode-btn" id="coinsBtn"><div class="mode-title">🪙 Coins</div><div class="mode-desc">Buy Gold and Silver Coins using your earned points. Coins are part of Saptaratna.</div></button>
+      <button class="mode-btn" id="instructionsBtn"><div class="mode-title">📖 Instructions</div><div class="mode-desc">Read the current game rules and scoring system.</div></button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="playerScreen" style="display:none;">
+  
+  <div class="overlay-card">
+    <h2>Start New Game</h2>
+    <p>Enter the names of both players. Their records will be saved automatically.</p>
+    <label>Player 1 name<br><input id="player1NameInput" maxlength="24" placeholder="Player 1"></label>
+    <label>Player 2 name<br><input id="player2NameInput" maxlength="24" placeholder="Player 2"></label>
+    <div class="form-actions"><button id="startMatchBtn">Start Match</button><button id="playerBackBtn">Back</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="historyScreen" style="display:none;">
+  <div class="overlay-card wide">
+    <h2>Player History</h2>
+    <label class="search-label">🔎 Find a player
+      <input id="historySearch" type="search" maxlength="24" placeholder="Type player name..." autocomplete="off">
+    </label>
+    <div id="historyContent"></div>
+    <button id="historyBackBtn">Back</button>
+  </div>
+</div>
+
+<div class="overlay" id="coinsScreen" style="display:none;">
+  <div class="overlay-card wide">
+    <h2>🪙 Coins</h2>
+    <p>Coins are bought with points earned in completed matches. Your coin balance is saved to your player profile.</p>
+    <label>Player name<br><input id="coinsPlayerName" maxlength="24" placeholder="Enter your player name" autocomplete="off"></label>
+    <div id="coinsContent"></div>
+    <button id="coinsBackBtn">Back</button>
+  </div>
+</div>
+
+<div class="overlay" id="instructionsScreen" style="display:none;">
+  <div class="overlay-card wide">
+    <h2>Instructions</h2>
+    <div class="instructions">
+      <p><strong>1.</strong> The board has 14 boxes: 7 for each player.</p>
+      <p><strong>2.</strong> Every box starts with 7 crystals.</p>
+      <p><strong>3.</strong> On a turn, choose one of your own non-empty boxes and distribute its crystals one by one.</p>
+      <p><strong>4.</strong> Player 1's first move is anticlockwise. Player 2's first move is clockwise.</p>
+      <p><strong>5.</strong> After each player has made the first move, either direction can be chosen.</p>
+      <p><strong>6.</strong> Distribution can continue through both players' sides.</p>
+      <p><strong>7.</strong> If the next box after the last crystal is empty, capture the crystals in the box after that empty box. Captured crystals become points.</p>
+      <p><strong>8.</strong> Players can capture from their own side or the opponent's side.</p>
+      <p><strong>9.</strong> Earned points can be used on the separate Coins page.</p>
+      <p><strong>10.</strong> 1 Gold Coin costs 21 points; 1 Silver Coin costs 14 points.</p>
+      <p><strong>11.</strong> Coins spent on a box are deducted immediately, and that purchased box is valid for one game only.</p>
+    </div>
+    <button id="instructionsBackBtn">Back</button>
+  </div>
+</div>
+
+<div class="overlay" id="boxShopScreen" style="display:none;">
+  <div class="overlay-card shop-card">
+    <h2>Buy a Box for This Game</h2>
+    <p>Silver Coin = your own box. Gold Coin = opponent's box. The purchased box expires when this match ends.</p>
+    <div id="boxShopContent"></div>
+    <button id="boxShopCloseBtn">Close</button>
+  </div>
+</div>
+
+
+
+<div id="gameArea" style="display:none;">
+<header>
+  <h1>Saptaratna</h1>
+  <div class="subtitle" id="roundSubtitle">Seven Jewels · A Two-Player Sowing Game</div>
+</header>
+
+<div class="top-actions"><button id="buyBoxBtn">🪙 Buy Box</button><button id="gameHistoryBtn">📜 History</button></div>
+
+<div class="scoreboard">
+  <div class="score-card p1" id="scoreP1">
+    <div class="label" id="labelP1">Player 1</div>
+    <div class="value" id="scoreP1val">0</div>
+  </div>
+  <div class="score-card p2" id="scoreP2">
+    <div class="label" id="labelP2">Player 2</div>
+    <div class="value" id="scoreP2val">0</div>
+  </div>
+</div>
+
+<div class="board" id="board">
+  <div class="row p2" id="rowP2"></div>
+  <div class="row p1" id="rowP1"></div>
+</div>
+
+<div class="controls">
+  <div class="control-group p1" id="ctrlP1">
+    <div class="who" id="whoP1">Player 1 direction</div>
+    <div class="dir-buttons">
+      <button class="dir-btn" data-player="1" data-dir="acw">↺ Anticlockwise</button>
+      <button class="dir-btn" data-player="1" data-dir="cw">↻ Clockwise</button>
+    </div>
+    <div class="lock-hint" id="lockP1"></div>
+  </div>
+  <div class="control-group p2" id="ctrlP2">
+    <div class="who" id="whoP2">Player 2 direction</div>
+    <div class="dir-buttons">
+      <button class="dir-btn" data-player="2" data-dir="acw">↺ Anticlockwise</button>
+      <button class="dir-btn" data-player="2" data-dir="cw">↻ Clockwise</button>
+    </div>
+    <div class="lock-hint" id="lockP2"></div>
+  </div>
+</div>
+
+<div class="message" id="message">Player 1's turn — select one of your boxes, then choose a direction (locked to <strong>Anticlockwise</strong> for this first move).</div>
+
+</div>
+
+<script>
+// ---------- Gem art ----------
+const GEM_TYPES = ['diamond','ruby','munga','garnet','aquamarine','turquoise','peridot'];
+const GEM_LABEL = {diamond:'Diamond',ruby:'Ruby',munga:'Munga',garnet:'Garnet',aquamarine:'Aquamarine',turquoise:'Turquoise',peridot:'Peridot'};
+const GEM_COLOR = {
+  diamond:['#dff3ff','#9fd8f2'], ruby:['#e14a68','#8c0f28'], munga:['#f08a55','#c24a1f'],
+  garnet:['#a53a54','#5a1424'], aquamarine:['#8ff3df','#2fb59c'], turquoise:['#5fe4d6','#12897f'],
+  peridot:['#d7ea6c','#8fa620']
+};
+function gemSVG(type, big){
+  const [light, dark] = GEM_COLOR[type];
+  const cls = big ? 'big' : '';
+  return `<svg class="${cls}" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="12,1 22,9 18,23 6,23 2,9" fill="${dark}"/>
+    <polygon points="12,1 22,9 12,12" fill="${light}" opacity="0.9"/>
+    <polygon points="12,1 2,9 12,12" fill="${light}" opacity="0.65"/>
+    <polygon points="6,23 12,12 18,23" fill="${dark}" opacity="0.85"/>
+  </svg>`;
+}
+function gemForBox(i){ return GEM_TYPES[i % 7]; }
+
+// ---------- Game state ----------
+const NUM_BOXES = 14;
+let board = new Array(NUM_BOXES).fill(7);
+let scores = {1:0, 2:0};
+let currentPlayer = 1;
+let firstMoveDone = {1:false, 2:false};
+let chosenDirection = {1:null, 2:null};
+let selectedBox = null;
+let gameOver = false;
+let animating = false;
+let playerNames = {1:'Player 1', 2:'Player 2'};
+let boxBought = new Array(NUM_BOXES).fill(null); // temporary: buyer number, expires after match
+let gameStats = {1:{points:0, gold:0, silver:0}, 2:{points:0, gold:0, silver:0}};
+
+const rowP1El = document.getElementById('rowP1');
+const rowP2El = document.getElementById('rowP2');
+const messageEl = document.getElementById('message');
+
+function owner(i){ return i <= 6 ? 1 : 2; }
+function nextIndex(i, dir){ return dir === 'acw' ? (i+1)%NUM_BOXES : (i-1+NUM_BOXES)%NUM_BOXES; }
+function profileKey(name){ return 'saptaratna_profile_' + name.trim().toLowerCase(); }
+function loadProfile(name){
+  const clean=String(name||'').trim();
+  const key=profileKey(clean);
+  const saved=localStorage.getItem(key);
+  if(saved){
+    const profile=JSON.parse(saved);
+    // Keep the original registered display name; do not silently rename it.
+    profile.name = profile.name || clean;
+    profile.matches = Number(profile.matches)||0;
+    profile.wins = Number(profile.wins)||0;
+    profile.points = Number(profile.points)||0;
+    profile.totalPointsEarned = Number(profile.totalPointsEarned);
+    if(!Number.isFinite(profile.totalPointsEarned)) profile.totalPointsEarned=profile.points;
+    profile.goldCoins = Number(profile.goldCoins)||0;
+    profile.silverCoins = Number(profile.silverCoins)||0;
+    profile.coinPurchases = Number(profile.coinPurchases)||0;
+    profile.results = Array.isArray(profile.results)?profile.results:[];
+    return profile;
+  }
+  return {name:clean, matches:0, wins:0, points:0, totalPointsEarned:0, goldCoins:0, silverCoins:0, coinPurchases:0, results:[]};
+}
+function saveProfile(profile){ localStorage.setItem(profileKey(profile.name), JSON.stringify(profile)); }
+function getProfiles(){
+  const out=[];
+  for(let i=0;i<localStorage.length;i++){
+    const k=localStorage.key(i);
+    if(k && k.startsWith('saptaratna_profile_')) out.push(JSON.parse(localStorage.getItem(k)));
+  }
+  return out;
+}
+function renderHomeStats(){
+  const el=document.getElementById('homeStats');
+  const profiles=getProfiles();
+  if(!profiles.length){el.innerHTML='<div class="home-stat">No player records yet</div>';return;}
+  el.innerHTML=profiles.slice(0,4).map(p=>`<div class="home-stat"><strong>${escapeHtml(p.name)}</strong> · Wins ${p.wins} · Points ${p.points} · 🥇 ${p.goldCoins} · 🥈 ${p.silverCoins}</div>`).join('');
+}
+function escapeHtml(v){return String(v).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));}
+
+function buildBoard(){
+  rowP1El.innerHTML=''; rowP2El.innerHTML='';
+  for(let i=0;i<7;i++) rowP1El.appendChild(makeCell(i));
+  for(let i=7;i<14;i++) rowP2El.appendChild(makeCell(i));
+}
+function makeCell(i){
+  const div=document.createElement('div'); div.className='cell'; div.id='cell'+i; div.dataset.idx=i;
+  div.innerHTML=`<div class="count-badge" id="count${i}">0</div><div class="gem-cluster" id="cluster${i}"></div><div class="gem-name">${GEM_LABEL[gemForBox(i)]}</div><div class="lock-badge" id="lock${i}">🔒</div>`;
+  div.addEventListener('click',()=>onCellClick(i)); return div;
+}
+function renderCell(i){
+  const div=document.getElementById('cell'+i); const count=board[i];
+  document.getElementById('count'+i).textContent=count;
+  const cluster=document.getElementById('cluster'+i); const shown=Math.min(count,7);
+  let html=''; for(let k=0;k<shown;k++) html+=gemSVG(gemForBox(i),count<=4); cluster.innerHTML=html;
+  div.classList.toggle('empty',count===0); div.classList.toggle('p1-owned',owner(i)===1); div.classList.toggle('p2-owned',owner(i)===2);
+  div.classList.toggle('vault-p1',boxBought[i]===1); div.classList.toggle('vault-p2',boxBought[i]===2);
+  const selectable=!gameOver&&!animating&&owner(i)===currentPlayer&&count>0&&!boxBought[i];
+  div.classList.toggle('selectable',selectable&&selectedBox!==i); div.classList.toggle('selected',selectedBox===i);
+}
+function renderAll(){for(let i=0;i<NUM_BOXES;i++)renderCell(i);renderControls();}
+function renderControls(){
+  document.getElementById('scoreP1val').textContent=scores[1]; document.getElementById('scoreP2val').textContent=scores[2];
+  document.getElementById('scoreP1').classList.toggle('active',currentPlayer===1&&!gameOver); document.getElementById('scoreP2').classList.toggle('active',currentPlayer===2&&!gameOver);
+  document.getElementById('labelP1').textContent=playerNames[1]; document.getElementById('labelP2').textContent=playerNames[2];
+  document.getElementById('whoP1').textContent=playerNames[1]+' direction'; document.getElementById('whoP2').textContent=playerNames[2]+' direction';
+  for(const p of [1,2]){
+    const group=document.getElementById('ctrlP'+p); group.classList.toggle('active',currentPlayer===p&&!gameOver);
+    const forced=!firstMoveDone[p]?(p===1?'acw':'cw'):null; const lockEl=document.getElementById('lockP'+p);
+    const needsBoxFirst=currentPlayer===p&&!gameOver&&!animating&&selectedBox===null;
+    lockEl.textContent=needsBoxFirst?'Select one of your boxes first':(currentPlayer===p&&forced?`First move locked: ${forced==='acw'?'Anticlockwise':'Clockwise'}`:'');
+    group.querySelectorAll('.dir-btn').forEach(btn=>{const dir=btn.dataset.dir;const isTurn=currentPlayer===p&&!gameOver&&!animating&&selectedBox!==null;btn.disabled=!isTurn||(forced&&forced!==dir);btn.classList.toggle('chosen',isTurn&&chosenDirection[p]===dir);});
+  }
+}
+
+document.querySelectorAll('.dir-btn').forEach(btn=>btn.addEventListener('click',()=>{
+  const p=parseInt(btn.dataset.player,10); if(p!==currentPlayer||gameOver||animating||selectedBox===null)return;
+  const forced=!firstMoveDone[p]?(p===1?'acw':'cw'):null; if(forced&&forced!==btn.dataset.dir)return;
+  chosenDirection[p]=btn.dataset.dir; const boxToSow=selectedBox; selectedBox=null; sow(boxToSow,btn.dataset.dir);
+}));
+function cellCenter(i){const el=document.getElementById('cell'+i);const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2};}
+function flyGem(fromIdx,toIdx,type){return new Promise(resolve=>{const from=cellCenter(fromIdx),to=cellCenter(toIdx);const el=document.createElement('div');el.className='flying-gem';el.innerHTML=gemSVG(type,false);el.style.left=from.x-9+'px';el.style.top=from.y-9+'px';document.body.appendChild(el);const duration=260;el.style.transition=`left ${duration}ms cubic-bezier(.3,.6,.4,1), top ${duration}ms cubic-bezier(.3,.6,.4,1), transform ${duration}ms ease`;requestAnimationFrame(()=>requestAnimationFrame(()=>{el.style.left=to.x-9+'px';el.style.top=to.y-9+'px';el.style.transform='scale(1.3) rotate(180deg)';}));setTimeout(()=>{el.remove();spark(to.x,to.y);resolve();},duration);});}
+function spark(x,y){for(let k=0;k<5;k++){const s=document.createElement('div');s.className='sparkle';s.style.left=x+'px';s.style.top=y+'px';document.body.appendChild(s);const ang=Math.random()*Math.PI*2,dist=14+Math.random()*14;s.style.transition='transform .4s ease, opacity .4s ease';requestAnimationFrame(()=>{s.style.transform=`translate(${Math.cos(ang)*dist}px, ${Math.sin(ang)*dist}px)`;s.style.opacity='0';});setTimeout(()=>s.remove(),420);}}
+async function sow(start,direction){
+  animating=true; let crystals=board[start]; board[start]=0; renderCell(start); let idx=start; const hopDelay=crystals>24?90:crystals>12?160:240;
+  for(let n=0;n<crystals;n++){const prev=idx;idx=nextIndex(idx,direction);await flyGem(prev,idx,gemForBox(idx));if(boxBought[idx])scores[boxBought[idx]]+=1;else board[idx]++;renderCell(idx);await new Promise(r=>setTimeout(r,Math.max(0,hopDelay-260)));}
+  const lastIndex=idx,nextAfterLast=nextIndex(lastIndex,direction);
+  if(board[nextAfterLast]===0){const captureIndex=nextIndex(nextAfterLast,direction),captured=board[captureIndex];if(captured>0){await flyCapture(captureIndex);board[captureIndex]=0;scores[currentPlayer]+=captured;messageEl.innerHTML=`${escapeHtml(playerNames[currentPlayer])} captured <strong>${captured} ${GEM_LABEL[gemForBox(captureIndex)]}</strong> crystals!`;}else messageEl.textContent=`${playerNames[currentPlayer]} sowed — nothing to capture.`;}else messageEl.textContent=`${playerNames[currentPlayer]} sowed — no capture this turn.`;
+  animating=false;checkGameOver();if(!gameOver){firstMoveDone[currentPlayer]=true;currentPlayer=currentPlayer===1?2:1;chosenDirection[currentPlayer]=null;if(!firstMoveDone[currentPlayer])messageEl.innerHTML+=` — ${escapeHtml(playerNames[currentPlayer])}'s turn: select a box, direction locked to <strong>${currentPlayer===1?'Anticlockwise':'Clockwise'}</strong>.`;else messageEl.innerHTML+=` — ${escapeHtml(playerNames[currentPlayer])}'s turn: select a box.`;}renderAll();
+}
+async function flyCapture(idx){const pos=cellCenter(idx);for(let k=0;k<3;k++)spark(pos.x+(Math.random()-0.5)*20,pos.y+(Math.random()-0.5)*20);await new Promise(r=>setTimeout(r,220));}
+function checkGameOver(){
+  const p1Empty=board.slice(0,7).every(v=>v===0),p2Empty=board.slice(7,14).every(v=>v===0);
+  if(p1Empty||p2Empty){scores[1]+=board.slice(0,7).reduce((a,b)=>a+b,0);scores[2]+=board.slice(7,14).reduce((a,b)=>a+b,0);board=board.map(()=>0);gameOver=true;showGameOver();}
+}
+function saveMatchResult(){
+  const p1=loadProfile(playerNames[1]),p2=loadProfile(playerNames[2]); const winner=scores[1]>scores[2]?1:scores[2]>scores[1]?2:0;
+  for(const p of [1,2]){const profile=p===1?p1:p2;profile.matches++;profile.points+=scores[p];profile.totalPointsEarned=(Number(profile.totalPointsEarned)||0)+scores[p];if(winner===p)profile.wins++;profile.results.unshift({opponent:p===1?playerNames[2]:playerNames[1],result:winner===0?'DRAW':winner===p?'WIN':'LOSS',score:`${scores[p]}-${scores[p===1?2:1]}`,date:new Date().toLocaleString()});profile.results=profile.results.slice(0,20);saveProfile(profile);}
+}
+function showGameOver(){
+  saveMatchResult(); renderHomeStats(); const overlay=document.createElement('div');overlay.className='overlay';let title=scores[1]>scores[2]?`${playerNames[1]} wins`:scores[2]>scores[1]?`${playerNames[2]} wins`:`It's a tie`;
+  overlay.innerHTML=`<div class="overlay-card"><h2>${escapeHtml(title)}</h2><p>${escapeHtml(playerNames[1])}: ${scores[1]} pts &nbsp;·&nbsp; ${escapeHtml(playerNames[2])}: ${scores[2]} pts</p><button id="restartBtn">New Game</button></div>`;document.body.appendChild(overlay);document.getElementById('restartBtn').addEventListener('click',()=>{overlay.remove();returnToMenu();});
+}
+function startRound(){
+  board=new Array(NUM_BOXES).fill(7);currentPlayer=1;firstMoveDone={1:false,2:false};chosenDirection={1:null,2:null};selectedBox=null;gameOver=false;animating=false;document.getElementById('roundSubtitle').textContent='Seven Jewels · '+playerNames[1]+' vs '+playerNames[2];messageEl.innerHTML=`${escapeHtml(playerNames[1])}'s turn — select one of your boxes, then choose a direction (locked to <strong>Anticlockwise</strong> for this first move).`;buildBoard();renderAll();
+}
+function startGame(){
+  const n1=document.getElementById('player1NameInput').value.trim(),n2=document.getElementById('player2NameInput').value.trim();
+  if(!n1||!n2){alert('Please enter both player names.');return;} if(n1.toLowerCase()===n2.toLowerCase()){alert('Please use different names for the two players.');return;}
+  const p1Profile=loadProfile(n1), p2Profile=loadProfile(n2);
+  // Existing player profiles keep their registered name; new players use the entered name.
+  playerNames={1:p1Profile.name||n1,2:p2Profile.name||n2};
+  gameStats={1:{points:0,gold:0,silver:0},2:{points:0,gold:0,silver:0}};boxBought=new Array(NUM_BOXES).fill(null);
+  document.getElementById('playerScreen').style.display='none';document.getElementById('startScreen').style.display='none';document.getElementById('gameArea').style.display='block';document.getElementById('menuBtn').style.display='block';startRound();
+}
+function returnToMenu(){document.getElementById('gameArea').style.display='none';document.getElementById('menuBtn').style.display='none';document.getElementById('startScreen').style.display='flex';renderHomeStats();}
+function onCellClick(i){if(gameOver||animating)return;if(owner(i)!==currentPlayer||board[i]===0||boxBought[i])return;selectedBox=selectedBox===i?null:i;if(selectedBox!==null)messageEl.innerHTML=`Box selected — now choose a direction for ${escapeHtml(playerNames[currentPlayer])}.`;else messageEl.textContent='Select one of your boxes to begin.';renderAll();}
+
+function openHistory(query=''){
+  const profiles=getProfiles();
+  const el=document.getElementById('historyContent');
+  const q=String(query||'').trim().toLowerCase();
+  const filtered=q?profiles.filter(p=>p.name.toLowerCase().includes(q)):profiles;
+  if(!filtered.length){
+    el.innerHTML=q?'<p>No player found with that name.</p>':'<p>No player history yet. Finish a match to create a record.</p>';
+  }else{
+    el.innerHTML=filtered.map(p=>`<div class="history-player"><h3>${escapeHtml(p.name)}</h3><table class="history-table"><tr><th>Matches</th><th>Wins</th><th>Points Earned</th><th>Available Points</th><th>Gold</th><th>Silver</th><th>Coin purchases</th></tr><tr><td>${p.matches}</td><td>${p.wins}</td><td>${p.totalPointsEarned||0}</td><td>${p.points}</td><td>${p.goldCoins}</td><td>${p.silverCoins}</td><td>${p.coinPurchases}</td></tr></table><div>${p.results&&p.results.length?p.results.map(r=>`<div>${escapeHtml(r.date)} · vs ${escapeHtml(r.opponent)} · <strong>${r.result}</strong> · ${r.score}</div>`).join(''):'No matches recorded.'}</div></div>`).join('');
+  }
+  document.getElementById('startScreen').style.display='none';
+  document.getElementById('historyScreen').style.display='flex';
+}
+
+function openCoins(){
+  document.getElementById('startScreen').style.display='none';
+  document.getElementById('coinsScreen').style.display='flex';
+  const current=playerNames[1] && playerNames[1]!=='Player 1' ? playerNames[1] : '';
+  const input=document.getElementById('coinsPlayerName');
+  if(current && !input.value) input.value=current;
+  renderCoins();
+}
+function renderCoins(){
+  const name=document.getElementById('coinsPlayerName').value.trim();
+  const el=document.getElementById('coinsContent');
+  if(!name){el.innerHTML='<p>Enter a player name to see their points and coin balance.</p>';return;}
+  const profile=loadProfile(name);
+  const goldCost=21,silverCost=14;
+  el.innerHTML=`<div class="coin-balance"><div class="coin-pill">👤 <strong>${escapeHtml(profile.name)}</strong></div><div class="coin-pill">💎 Available points: <strong>${profile.points}</strong></div><div class="coin-pill">🥇 Gold: <strong>${profile.goldCoins}</strong></div><div class="coin-pill">🥈 Silver: <strong>${profile.silverCoins}</strong></div></div>
+  <div class="coin-shop-grid">
+    <div class="coin-card"><div class="coin-icon">🥇</div><h3>Gold Coin</h3><p>Price: <strong>${goldCost} points</strong></p><button id="buyGoldCoin" ${profile.points<goldCost?'disabled':''}>Buy 1 Gold Coin</button><div class="coin-note">Used for an opponent-side box purchase.</div></div>
+    <div class="coin-card"><div class="coin-icon">🥈</div><h3>Silver Coin</h3><p>Price: <strong>${silverCost} points</strong></p><button id="buySilverCoin" ${profile.points<silverCost?'disabled':''}>Buy 1 Silver Coin</button><div class="coin-note">Used for your own-side box purchase.</div></div>
+  </div>
+  <p class="coin-note">Coins bought here remain in the player's balance until they are spent on a box during a match.</p>`;
+  document.getElementById('buyGoldCoin').addEventListener('click',()=>buyCoin(name,'gold'));
+  document.getElementById('buySilverCoin').addEventListener('click',()=>buyCoin(name,'silver'));
+}
+function buyCoin(name,type){
+  const profile=loadProfile(name);
+  const cost=type==='gold'?21:14;
+  if(profile.points<cost){alert(`Not enough points. ${type==='gold'?'Gold':'Silver'} Coin costs ${cost} points.`);return;}
+  profile.points-=cost;
+  if(type==='gold') profile.goldCoins++; else profile.silverCoins++;
+  profile.coinPurchases++;
+  saveProfile(profile);
+  renderHomeStats();
+  renderCoins();
+}
+function openInstructions(){document.getElementById('startScreen').style.display='none';document.getElementById('instructionsScreen').style.display='flex';}
+function openPlayerForm(){document.getElementById('startScreen').style.display='none';document.getElementById('playerScreen').style.display='flex';}
+function openBoxShop(){
+  if(gameOver||animating)return; const profile=loadProfile(playerNames[currentPlayer]); const el=document.getElementById('boxShopContent');
+  const gold=profile.goldCoins,silver=profile.silverCoins;
+  el.innerHTML=`<div class="coin-balance"><div class="coin-pill">🥇 Gold: <strong>${gold}</strong></div><div class="coin-pill">🥈 Silver: <strong>${silver}</strong></div></div><p>Choose an unbought box. Your own row costs 1 Silver Coin; the opponent row costs 1 Gold Coin.</p><div class="shop-grid" id="temporaryBoxGrid"></div>`;
+  const grid=document.getElementById('temporaryBoxGrid');
+  for(let i=0;i<NUM_BOXES;i++){const bought=boxBought[i], own=owner(i)===currentPlayer, cost=own?'silver':'gold',can=cost==='silver'?silver>0:gold>0;const tile=document.createElement('div');tile.className='shop-tile'+(bought?' bought':'')+(can&&!bought?' buyable':'');tile.innerHTML=`<div class="shop-gem">${gemSVG(gemForBox(i),true)}</div><div class="shop-label">Box ${i+1}</div><div>${own?'Your row':"Opponent's row"}</div><div class="shop-price">${bought?'Already bought':('1 '+(cost==='silver'?'Silver':'Gold'))}</div>`;if(!bought&&can)tile.addEventListener('click',()=>buyTemporaryBox(i,cost));grid.appendChild(tile);}
+  document.getElementById('boxShopScreen').style.display='flex';
+}
+function buyTemporaryBox(i,cost){
+  if(boxBought[i])return;const profile=loadProfile(playerNames[currentPlayer]);
+  if(cost==='silver'){if(profile.silverCoins<1)return;profile.silverCoins--;gameStats[currentPlayer].silver++;}
+  else {if(profile.goldCoins<1)return;profile.goldCoins--;gameStats[currentPlayer].gold++;}
+  saveProfile(profile);boxBought[i]=currentPlayer;document.getElementById('boxShopScreen').style.display='none';renderAll();messageEl.innerHTML=`${escapeHtml(playerNames[currentPlayer])} bought Box ${i+1} for this game. The coin has been deducted.`;
+}
+
+document.getElementById('playGameBtn').addEventListener('click',openPlayerForm);
+document.getElementById('historyBtn').addEventListener('click',()=>openHistory(document.getElementById('historySearch')?.value||''));
+document.getElementById('coinsBtn').addEventListener('click',openCoins);
+document.getElementById('instructionsBtn').addEventListener('click',openInstructions);
+document.getElementById('startMatchBtn').addEventListener('click',startGame);
+document.getElementById('playerBackBtn').addEventListener('click',()=>{document.getElementById('playerScreen').style.display='none';document.getElementById('startScreen').style.display='flex';});
+document.getElementById('historyBackBtn').addEventListener('click',()=>{document.getElementById('historyScreen').style.display='none';document.getElementById('startScreen').style.display='flex';});
+document.getElementById('historySearch').addEventListener('input',e=>openHistory(e.target.value));
+document.getElementById('coinsBackBtn').addEventListener('click',()=>{document.getElementById('coinsScreen').style.display='none';document.getElementById('startScreen').style.display='flex';});
+document.getElementById('coinsPlayerName').addEventListener('input',renderCoins);
+document.getElementById('instructionsBackBtn').addEventListener('click',()=>{document.getElementById('instructionsScreen').style.display='none';document.getElementById('startScreen').style.display='flex';});
+document.getElementById('buyBoxBtn').addEventListener('click',openBoxShop);
+document.getElementById('gameHistoryBtn').addEventListener('click',openHistory);
+document.getElementById('boxShopCloseBtn').addEventListener('click',()=>document.getElementById('boxShopScreen').style.display='none');
+document.getElementById('menuBtn').addEventListener('click',returnToMenu);
+renderHomeStats();
+</script>
+</body>
+</html>
